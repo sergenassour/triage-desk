@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triage Desk / usability feedback to design fixes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Noto+Naskh+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EFF0EA; --panel:#FBFBF7; --ink:#151A1E; --muted:#6C7278;
+  --rule:#D7D9D0; --accent:#23407A;
+  --s4:#9E2B25; --s3:#A56A08; --s2:#3F6B57; --s1:#6C7278;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper); color:var(--ink);
+  font-family:Inter,system-ui,sans-serif; font-size:15px; line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 22px 80px}
+
+header{border-bottom:1px solid var(--rule);padding-bottom:18px;margin-bottom:22px}
+.eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--muted)}
+h1{font-family:Archivo,sans-serif;font-weight:700;font-size:clamp(28px,4.4vw,44px);
+  line-height:1.02;margin:8px 0 6px;letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--accent)}
+.sub{max-width:60ch;color:#3B4249;margin:0}
+
+.tabs{display:flex;gap:2px;margin:22px 0 18px;border-bottom:1px solid var(--rule)}
+.tab{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.06em;
+  text-transform:uppercase;background:none;border:0;border-bottom:2px solid transparent;
+  padding:9px 14px;cursor:pointer;color:var(--muted)}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.grid{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:22px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+
+.panel{background:var(--panel);border:1px solid var(--rule);padding:16px}
+.label{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);display:block;margin-bottom:7px}
+textarea,input,select{width:100%;font-family:'IBM Plex Mono',monospace;font-size:12px;
+  line-height:1.5;border:1px solid var(--rule);background:#fff;color:var(--ink);
+  padding:9px;border-radius:0}
+textarea{height:230px;resize:vertical}
+input,select{font-size:12.5px;padding:8px 9px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+.run{width:100%;margin-top:14px;background:var(--accent);color:#fff;border:0;
+  font-family:Archivo,sans-serif;font-weight:700;font-size:15px;padding:13px;
+  cursor:pointer;letter-spacing:.01em}
+.run:hover{background:#1A3061}
+.run[disabled]{opacity:.55;cursor:progress}
+.modes{display:flex;gap:14px;margin:14px 0 6px;font-size:13px}
+.modes label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.modes input{width:auto}
+.livebox{display:none;margin-top:10px;padding-top:12px;border-top:1px dashed var(--rule)}
+.livebox.on{display:block}
+.hint{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;font-family:'IBM Plex Mono',monospace;
+  font-size:11.5px;color:var(--muted);margin-bottom:16px}
+.digest{font-family:Archivo,sans-serif;font-size:19px;line-height:1.4;font-weight:500;
+  border-left:3px solid var(--accent);padding:2px 0 2px 15px;margin:0 0 22px;max-width:58ch}
+
+.issue{background:var(--panel);border:1px solid var(--rule);border-left:4px solid var(--s2);
+  padding:16px 18px;margin-bottom:14px}
+.issue[data-sev="4"]{border-left-color:var(--s4)}
+.issue[data-sev="3"]{border-left-color:var(--s3)}
+.issue[data-sev="2"]{border-left-color:var(--s2)}
+.issue[data-sev="1"]{border-left-color:var(--s1)}
+.ihead{display:flex;justify-content:space-between;gap:14px;align-items:baseline;flex-wrap:wrap}
+.ititle{font-family:Archivo,sans-serif;font-weight:700;font-size:17.5px;margin:0;letter-spacing:-.01em}
+.sev{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.09em;
+  text-transform:uppercase;white-space:nowrap;padding:3px 8px;border:1px solid currentColor}
+.issue[data-sev="4"] .sev{color:var(--s4)} .issue[data-sev="3"] .sev{color:var(--s3)}
+.issue[data-sev="2"] .sev{color:var(--s2)} .issue[data-sev="1"] .sev{color:var(--s1)}
+.tagline{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--muted);
+  margin:7px 0 11px}
+.what{margin:0 0 10px}
+.fix{margin:0 0 12px}
+.fix b{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);font-weight:500;display:block;margin-bottom:2px}
+
+.ev{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 12px}
+.chip{font-family:'IBM Plex Mono',monospace;font-size:11px;background:#E7E9E1;
+  border:1px solid var(--rule);padding:2px 6px;cursor:help}
+.chip:hover{background:#DDE0D6}
+
+/* signature element: the copy diff */
+.diff{border:1px solid var(--rule);background:#fff}
+.diff .loc{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);padding:7px 12px;border-bottom:1px solid var(--rule)}
+.row{display:flex;gap:10px;padding:9px 12px;align-items:flex-start;border-bottom:1px solid #EDEFE8}
+.row:last-child{border-bottom:0}
+.gut{font-family:'IBM Plex Mono',monospace;font-size:13px;width:14px;flex:none;line-height:1.5}
+.row.del{background:#FBF1F0} .row.del .gut{color:var(--s4)}
+.row.add{background:#F1F6F2} .row.add .gut{color:var(--s2)}
+.row.ar{background:#F1F6F2}
+.str{flex:1;font-size:14px;line-height:1.5}
+.row.del .str{text-decoration:line-through;text-decoration-color:#C39B98;color:#6B5A58}
+.row.ar .str{font-family:'Noto Naskh Arabic',serif;direction:rtl;text-align:right;font-size:16px}
+.cc{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--muted);flex:none;padding-top:3px}
+.oq{margin:12px 0 0;font-size:13.5px;color:#4A5259;border-top:1px dashed var(--rule);padding-top:9px}
+.oq b{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);font-weight:500}
+
+pre.prompt{white-space:pre-wrap;font-family:'IBM Plex Mono',monospace;font-size:12px;
+  line-height:1.6;background:var(--panel);border:1px solid var(--rule);padding:18px;margin:0}
+.hidden{display:none}
+.err{background:#FBF1F0;border:1px solid #E0BFBC;color:#7E2620;padding:12px;font-size:13.5px;margin-bottom:14px}
+.empty{color:var(--muted);font-size:14px;padding:34px 0}
+footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--rule);
+  font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Design companion / prototype</div>
+  <h1>Triage Desk</h1>
+  <p class="sub">Paste the week's app store reviews, session notes and support tickets. Get back a ranked list of usability problems, each one tied to the feedback that proves it, each one carrying the replacement copy in English and Arabic.</p>
+</header>
+
+<div class="tabs" role="tablist">
+  <button class="tab" role="tab" aria-selected="true" data-view="app">Triage</button>
+  <button class="tab" role="tab" aria-selected="false" data-view="prompt">The prompt</button>
+</div>
+
+<div id="view-app">
+<div class="grid">
+
+  <div class="panel">
+    <label class="label" for="feed">Raw feedback in</label>
+    <textarea id="feed" spellcheck="false"></textarea>
+    <p class="hint">26 synthetic items. Mixed sources, English and Arabic. Edit or replace with your own.</p>
+
+    <div class="modes">
+      <label><input type="radio" name="mode" value="demo" checked> Demo run</label>
+      <label><input type="radio" name="mode" value="live"> Live model</label>
+    </div>
+    <div class="livebox" id="livebox">
+      <label class="label" for="key">Anthropic API key</label>
+      <input id="key" type="password" placeholder="sk-ant-..." autocomplete="off">
+      <label class="label" for="model" style="margin-top:10px">Model</label>
+      <input id="model" type="text" value="claude-sonnet-4-6">
+      <p class="hint">The key stays in this tab and goes only to api.anthropic.com. Nothing is stored.</p>
+    </div>
+
+    <button class="run" id="run">Run triage</button>
+  </div>
+
+  <div>
+    <div id="err" class="err hidden"></div>
+    <div id="out"><p class="empty">Run the triage to see the issue list.</p></div>
+  </div>
+
+</div>
+</div>
+
+<div id="view-prompt" class="hidden"><pre class="prompt" id="promptText"></pre></div>
+
+<footer>Synthetic data only. Built as a working sketch, not a shipped tool.</footer>
+</div>
+
+<script>
+const FEED = `F01 | app store, iOS, en-AE, 2 stars | Tried to book a ride to the airport and the app kept saying 'Something went wrong'. No idea what went wrong. Booked on another app instead.
+F02 | usability session, Android, ar-AE | Participant looked for the fare estimate before confirming. Could not find it. Said she assumed the price only appears after the driver accepts.
+F03 | support ticket, iOS, en-PK | Wallet top up failed three times. Money left my bank account. App showed no pending transaction so I thought it did not go through and tried again.
+F04 | app store, Android, en-AE, 1 star | Why do I have to re-enter my card every single time? It says card saved but next order it is gone.
+F05 | usability session, iOS, en-AE | User tapped the promo banner expecting to see the discount terms. It opened a full screen food menu. He backed out and never found the terms.
+F06 | app store, Android, ar-EG, 3 stars | التطبيق جيد لكن زر الإلغاء صغير جدا ولا أعرف إن كانت هناك رسوم إلغاء
+F07 | support ticket, Android, en-AE | Customer says the driver arrived but the map still showed him 6 minutes away. She waited inside and the driver cancelled. She was charged a no show fee.
+F08 | usability session, iOS, en-JO | Participant could not tell which of the two buttons was the primary action. Both were the same weight. He guessed and picked the wrong one.
+F09 | app store, iOS, en-AE, 2 stars | Grocery order arrived missing two items. There is no way in the app to report a missing item. Had to call support and wait 20 minutes.
+F10 | usability session, Android, ar-SA | In Arabic the address field label and the input were misaligned. Participant thought the field was disabled and did not type in it.
+F11 | support ticket, iOS, en-AE | User could not find where to change the pickup location after booking. Cancelled the ride and rebooked, paid a cancellation charge.
+F12 | app store, Android, en-PK, 1 star | App logged me out randomly and then asked for OTP. OTP never arrived. Stuck outside for 15 minutes.
+F13 | usability session, iOS, en-AE | Participant scrolled past the delivery time selector twice. Said it looked like a heading, not something tappable.
+F14 | app store, iOS, en-AE, 3 stars | Payment screen shows the total but not the breakdown. I want to know what the service fee is before I pay.
+F15 | support ticket, Android, ar-AE | العميل يقول إن رسالة الخطأ ظهرت بالإنجليزية فقط رغم أن التطبيق باللغة العربية
+F16 | usability session, Android, en-AE | User tried to tip after the ride ended. The tip option had already disappeared from the screen. He did not know it was time limited.
+F17 | app store, iOS, en-AE, 2 stars | The saved addresses list shows Home and Work but not the actual street. I picked the wrong one twice.
+F18 | usability session, iOS, en-AE | Participant tapped Confirm and nothing visibly happened for about four seconds. She tapped it three more times. Ended up with a duplicate order.
+F19 | support ticket, iOS, en-AE | Customer wants to know why the fare went up after the ride. The receipt only shows one total with no explanation of the surge.
+F20 | app store, Android, en-AE, 1 star | Cancelled my order by accident because the cancel button is right next to track order. No confirmation dialog at all.
+F21 | usability session, Android, en-EG | Participant did not realise she could schedule a ride for later. Said the option was buried under a small clock icon with no label.
+F22 | app store, iOS, en-AE, 2 stars | Every notification takes me to the home screen instead of the order I was tracking.
+F23 | usability session, iOS, ar-AE | In RTL the back chevron still pointed left. Participant hesitated before using it.
+F24 | support ticket, Android, en-AE | User topped up the wallet but the balance did not refresh until she force closed the app. She thought the money was lost.
+F25 | app store, iOS, en-AE, 3 stars | Good app overall but the error when my card is declined just says 'Payment failed'. Failed why? Expired? Limit? Tell me something.
+F26 | usability session, Android, en-AE | Participant could not find order history. Looked in Profile, then Settings, then gave up. It is under a tab he read as 'Activity' and assumed was a feed.`;
+
+const PROMPT = `You are a usability triage analyst working with a product design team on a
+consumer super app used across the Middle East, North Africa and Pakistan.
+You are given raw, unstructured user feedback: app store reviews, moderated
+usability session notes, and support tickets, in English and Arabic.
+
+Your job is to turn that pile into a short list of fixable design problems,
+ranked, evidenced, and with replacement UI copy the team can paste in.
+
+## Rules of evidence
+
+1. Every issue you report MUST cite the ids of the feedback items that support
+   it. Never report an issue that no item supports. If you believe something is
+   a problem but the data does not show it, leave it out.
+2. Cluster by underlying cause, not by wording. Two people describing the same
+   broken flow in different words are one issue. One person describing two
+   separate breakdowns is two issues.
+3. Do not invent product details. If the fix depends on something the feedback
+   does not tell you (a screen you cannot see, a business rule you do not know),
+   say so in open_question instead of guessing.
+4. Arabic feedback carries the same weight as English. Read it, do not skip it.
+
+## Severity
+
+Score each issue 1 to 4 using both factors, and say which factor drove it:
+  4 blocking   user cannot complete the task, or loses money or time with no recovery
+  3 major      task completes but with a wrong outcome, a duplicate, or an unintended charge
+  2 moderate   task completes, but with confusion, backtracking, or a support contact
+  1 minor      cosmetic or tonal, no task impact
+Frequency raises confidence, not severity. One person locked out of a ride is
+still blocking. Six people annoyed by a label is still minor.
+
+## Heuristic
+
+Name the one Nielsen heuristic most violated. One only, the closest fit.
+Visibility of system status / Match with the real world / User control and
+freedom / Consistency and standards / Error prevention / Recognition rather
+than recall / Flexibility and efficiency / Aesthetic and minimalist design /
+Help users recognise and recover from errors / Help and documentation.
+
+## Copy rewrites
+
+Where the issue is fixable with words, rewrite the offending string.
+  - Say what happened and what to do next. Never just name the failure.
+  - Active voice, sentence case, no apology, no exclamation marks.
+  - Under 90 characters for an inline message, under 40 for a button.
+  - Give the Arabic alongside the English. Translate the intent, not the words.
+  - The button label and the confirmation it produces must use the same verb.
+If the fix is structural rather than verbal, set copy_fix to null and put the
+change in recommended_fix.
+
+## Output
+
+Return ONLY valid JSON, no prose, no markdown fences, matching this shape:
+
+{
+  "summary": "<=40 words on what the feedback set says overall",
+  "issues": [
+    {
+      "id": "U1",
+      "title": "<=8 words, names the user's problem not the screen",
+      "severity": 1-4,
+      "severity_driver": "blocking | wrong outcome | confusion | cosmetic",
+      "heuristic": "<one from the list>",
+      "evidence": ["F03", "F24"],
+      "confidence": "high | medium | low",
+      "what_happens": "<=30 words, the user's experience in their terms",
+      "recommended_fix": "<=35 words, one concrete change a designer can draw",
+      "copy_fix": {
+        "location": "<where this string lives>",
+        "before": "<the current string, or 'none shown' if the problem is silence>",
+        "after_en": "<replacement>",
+        "after_ar": "<replacement in Arabic>"
+      } | null,
+      "open_question": "<what you would need to confirm, or null>"
+    }
+  ]
+}
+
+Order by severity descending, then by evidence count. Return at most 8
+issues. Merge aggressively: a short, sharp list beats a complete one.`;
+
+const DEMO = {
+summary:"Money and status are the theme. Users cannot see whether the system heard them, so they retry, duplicate, and pay for it. Arabic and RTL defects compound every one of these.",
+issues:[
+{id:"U1",title:"Top up succeeds silently, users pay twice",severity:4,severity_driver:"blocking",
+ heuristic:"Visibility of system status",evidence:["F03","F24"],confidence:"high",
+ what_happens:"Money leaves the bank, the balance does not move, and no pending state is shown. People assume it failed and top up again.",
+ recommended_fix:"Write a pending row into the wallet the moment the request is sent, and keep it visible until the provider settles or fails.",
+ copy_fix:{location:"Wallet, after top up submitted",before:"none shown",
+   after_en:"Top up sent. Your balance updates within 2 minutes, and we will tell you either way.",
+   after_ar:"تم إرسال طلب الشحن. سيتحدّث رصيدك خلال دقيقتين وسنبلغك بالنتيجة."},
+ open_question:"Does the payment provider expose a pending webhook, or is this a poll?"},
+
+{id:"U2",title:"Map says six minutes, driver is outside",severity:4,severity_driver:"blocking",
+ heuristic:"Match with the real world",evidence:["F07"],confidence:"low",
+ what_happens:"Rider trusts the map, stays indoors, driver cancels, rider is charged a no show fee for a wait she never knew had started.",
+ recommended_fix:"Trigger the arrival state from the driver tap, not from the ETA countdown, and pause the no show timer while the two disagree.",
+ copy_fix:{location:"Ride tracking, arrival banner",before:"Arriving in 6 min",
+   after_en:"Your driver is here. The wait starts now, and there is no fee for the first 3 minutes.",
+   after_ar:"وصل السائق. تبدأ مدة الانتظار الآن، وأول ٣ دقائق بدون رسوم."},
+ open_question:"One ticket only. Pull the no show dispute rate before sizing this."},
+
+{id:"U3",title:"Errors name the failure, not the cause",severity:3,severity_driver:"wrong outcome",
+ heuristic:"Help users recognise and recover from errors",evidence:["F01","F25","F15"],confidence:"high",
+ what_happens:"People are told something went wrong or payment failed, with no reason and no next step. Some leave for a competitor mid task.",
+ recommended_fix:"Map each decline and API failure to a named cause with one recovery action, and localise the string rather than falling back to English.",
+ copy_fix:{location:"Checkout, card declined",before:"Payment failed",
+   after_en:"Your bank declined this card. Try another card or pay from your wallet.",
+   after_ar:"رفض البنك هذه البطاقة. جرّب بطاقة أخرى أو ادفع من محفظتك."},
+ open_question:null},
+
+{id:"U4",title:"Arabic layout reads as broken or disabled",severity:3,severity_driver:"wrong outcome",
+ heuristic:"Consistency and standards",evidence:["F10","F23","F15"],confidence:"high",
+ what_happens:"Misaligned labels, a back chevron still pointing left, and English error text inside an Arabic app. One participant simply never typed in the field.",
+ recommended_fix:"Mirror directional icons and field alignment at the layout level rather than per screen, and fail the build on any untranslated user facing string.",
+ copy_fix:null,
+ open_question:"Which screens still bypass the shared layout container?"},
+
+{id:"U5",title:"Cancel sits under the thumb, unguarded",severity:3,severity_driver:"wrong outcome",
+ heuristic:"Error prevention",evidence:["F20","F06"],confidence:"medium",
+ what_happens:"Cancel is next to track order with no confirmation, and its fee is never stated. Orders die by accident and people do not know what it cost them.",
+ recommended_fix:"Move cancel out of the primary row, and confirm with the fee named in the dialog rather than discovered on the receipt.",
+ copy_fix:{location:"Cancel order confirmation",before:"Are you sure?",
+   after_en:"Cancel this order? You will be charged AED 5 because the restaurant has started cooking.",
+   after_ar:"إلغاء هذا الطلب؟ ستُحتسب رسوم ٥ دراهم لأن المطعم بدأ التحضير."},
+ open_question:null},
+
+{id:"U6",title:"Confirm looks dead, so people tap again",severity:3,severity_driver:"wrong outcome",
+ heuristic:"Visibility of system status",evidence:["F18"],confidence:"medium",
+ what_happens:"Four seconds of nothing after tapping Confirm. She tapped three more times and got a duplicate order out of it.",
+ recommended_fix:"Disable the button on first tap and show progress in place. Guard the endpoint with an idempotency key so retries cannot duplicate.",
+ copy_fix:{location:"Checkout, primary button in flight",before:"Confirm",
+   after_en:"Placing your order",after_ar:"جارٍ تنفيذ طلبك"},
+ open_question:null},
+
+{id:"U7",title:"Useful options hide behind unlabelled icons",severity:2,severity_driver:"confusion",
+ heuristic:"Recognition rather than recall",evidence:["F13","F21","F26","F16"],confidence:"high",
+ what_happens:"Scheduling, order history, the time selector and tipping are all present and all missed. People hunt, guess, then give up.",
+ recommended_fix:"Label these controls in words, and give the tip prompt a visible window instead of letting it vanish without warning.",
+ copy_fix:{location:"Ride booking, schedule control",before:"clock icon, no label",
+   after_en:"Schedule for later",after_ar:"حجز لوقت لاحق"},
+ open_question:null},
+
+{id:"U8",title:"Price arrives too late to act on",severity:2,severity_driver:"confusion",
+ heuristic:"Visibility of system status",evidence:["F02","F14","F19"],confidence:"high",
+ what_happens:"No estimate before confirming, no fee breakdown at payment, no surge explanation on the receipt. People feel charged rather than informed.",
+ recommended_fix:"Show the estimate on the confirm screen and make the total expandable into its parts, using the same line items on the receipt.",
+ copy_fix:{location:"Receipt, total line",before:"Total AED 47",
+   after_en:"Total AED 47. Tap to see the fare, fees, and busy area pricing.",
+   after_ar:"الإجمالي ٤٧ درهماً. اضغط لعرض الأجرة والرسوم وتسعير فترات الازدحام."},
+ open_question:null}
+]};
+
+const SEVLABEL={4:"Blocking",3:"Major",2:"Moderate",1:"Minor"};
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const evText={};
+FEED.split("\n").forEach(l=>{const m=l.match(/^(F\d+)\s*\|\s*(.*)$/);if(m)evText[m[1]]=m[2];});
+
+$("#feed").value=FEED;
+$("#promptText").textContent=PROMPT;
+
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x===t));
+  $("#view-app").classList.toggle("hidden",t.dataset.view!=="app");
+  $("#view-prompt").classList.toggle("hidden",t.dataset.view!=="prompt");
+});
+document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=()=>
+  $("#livebox").classList.toggle("on",$('input[name=mode]:checked').value==="live"));
+
+function diff(c){
+  if(!c) return "";
+  return `<div class="diff">
+    <div class="loc">${esc(c.location)}</div>
+    <div class="row del"><span class="gut">-</span><span class="str">${esc(c.before)}</span></div>
+    <div class="row add"><span class="gut">+</span><span class="str">${esc(c.after_en)}</span><span class="cc">${c.after_en.length}c</span></div>
+    <div class="row ar"><span class="gut">+</span><span class="str">${esc(c.after_ar)}</span></div>
+  </div>`;
+}
+
+function render(d){
+  const chips=ids=>ids.map(i=>`<span class="chip" title="${esc(evText[i]||"not in this set")}">${esc(i)}</span>`).join("");
+  const cards=d.issues.map(i=>`
+    <article class="issue" data-sev="${i.severity}">
+      <div class="ihead"><h3 class="ititle">${esc(i.title)}</h3>
+        <span class="sev">${SEVLABEL[i.severity]} / ${esc(i.confidence)} confidence</span></div>
+      <p class="tagline">${esc(i.heuristic)} &nbsp;·&nbsp; driver: ${esc(i.severity_driver)}</p>
+      <p class="what">${esc(i.what_happens)}</p>
+      <div class="ev">${chips(i.evidence)}</div>
+      <p class="fix"><b>Recommended fix</b>${esc(i.recommended_fix)}</p>
+      ${diff(i.copy_fix)}
+      ${i.open_question?`<p class="oq"><b>Open question</b> ${esc(i.open_question)}</p>`:""}
+    </article>`).join("");
+  const n=d.issues.length, blocking=d.issues.filter(i=>i.severity===4).length;
+  $("#out").innerHTML=`<div class="meta"><span>${n} issues</span><span>${blocking} blocking</span>
+    <span>${d.issues.filter(i=>i.copy_fix).length} copy rewrites</span>
+    <span>${new Set(d.issues.flatMap(i=>i.evidence)).size} items cited</span></div>
+    <p class="digest">${esc(d.summary)}</p>${cards}`;
+}
+
+function fail(m){$("#err").textContent=m;$("#err").classList.remove("hidden");}
+
+$("#run").onclick=async()=>{
+  $("#err").classList.add("hidden");
+  const live=$('input[name=mode]:checked').value==="live";
+  const btn=$("#run"); btn.disabled=true; btn.textContent="Running";
+  try{
+    if(!live){ await new Promise(r=>setTimeout(r,450)); render(DEMO); }
+    else{
+      const key=$("#key").value.trim();
+      if(!key){ fail("Add an API key, or switch back to a demo run."); return; }
+      const res=await fetch("https://api.anthropic.com/v1/messages",{
+        method:"POST",
+        headers:{"content-type":"application/json","x-api-key":key,
+          "anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+        body:JSON.stringify({model:$("#model").value.trim(),max_tokens:4000,
+          system:PROMPT,messages:[{role:"user",content:"FEEDBACK SET\n\n"+$("#feed").value}]})
+      });
+      if(!res.ok){ fail("The model call came back "+res.status+". Check the key and the model name."); return; }
+      const data=await res.json();
+      const txt=data.content.filter(b=>b.type==="text").map(b=>b.text).join("").replace(/```json|```/g,"").trim();
+      let parsed; try{ parsed=JSON.parse(txt); }
+      catch{ fail("The model did not return clean JSON. Run it again."); return; }
+      const ids=new Set(Object.keys(evText));
+      parsed.issues=(parsed.issues||[]).filter(i=>(i.evidence||[]).some(e=>ids.has(e)));
+      if(!parsed.issues.length){ fail("Nothing came back grounded in the feedback ids. Nothing shown."); return; }
+      render(parsed);
+    }
+  }catch(e){ fail("Could not reach the model from this page. "+e.message); }
+  finally{ btn.disabled=false; btn.textContent="Run triage"; }
+};
+</script>
+</body>
+</html>
