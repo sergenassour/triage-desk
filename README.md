@@ -46,3 +46,11 @@ this repo as a demonstration of the output, not of the architecture.
 
 Open `index.html` in a browser, or use the hosted copy on GitHub Pages.
 `design-companion.html` is the same file under its original name.
+
+## Dataset
+
+`usability-feedback-sample.csv` holds the 26 synthetic feedback items the
+prototype loads by default. Columns: `id`, `source`, `platform`, `locale`,
+`rating`, `text`. Sources are app store reviews, moderated usability sessions
+and support tickets, across iOS and Android, in English and Arabic. It is
+self-created dummy data and contains no confidential information.
